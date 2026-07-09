@@ -62,3 +62,6 @@ __pycache__/
 
 ### Non-LIFT local sandbox ###
 6.PFM/
+
+### 실제 키가 포함된 임시 협업 문서(카톡 공유용, git에 올리지 않음) ###
+docs/RSS-수집-협업가이드-*.md
