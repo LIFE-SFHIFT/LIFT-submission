@@ -50,6 +50,14 @@ public class LocalNoticeSource {
     @Column(name = "feed_url")
     private String feedUrl;
 
+    /**
+     * 이 소스에서 가져올 최대 RSS 항목 수. null이면
+     * {@link LocalNoticeProperties#getMaxFeedItemsPerSource()}(전체 기본값)를 따른다.
+     * 특정 지자체만 게시량이 많아 더 깊이 수집하고 싶을 때만 개별로 채운다.
+     */
+    @Column(name = "max_items")
+    private Integer maxItems;
+
     @Column(name = "enabled")
     private boolean enabled;
 

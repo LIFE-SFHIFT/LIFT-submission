@@ -43,7 +43,7 @@ public class LocalNoticeProperties {
      */
     private List<String> keywords = List.of(
             // 대상군(생애주기·계층)
-            "청년", "청소년", "출산", "육아", "보육", "다자녀", "신혼", "노인", "어르신",
+            "청년", "청소년", "임산부", "출산", "육아", "보육", "다자녀", "신혼", "노인", "어르신",
             "장애인", "한부모", "다문화", "여성", "저소득", "취약계층", "1인가구", "보훈", "국가유공자",
             // 지원형태
             "지원사업", "지원금", "장려금", "바우처", "이용권", "수당", "보조금", "기회소득", "생계급여",
@@ -71,4 +71,14 @@ public class LocalNoticeProperties {
      * 한도(Usage limits)를 반드시 함께 설정할 것.
      */
     private int maxJudgeCallsTotal = 200;
+
+    /**
+     * true면 리포트 조회 시 {@code local_notice_item}의 확정(참) 공고를 서울 지역 사용자에게
+     * 정부24 혜택과 함께 노출한다({@link com.lift.domain.lifetransition.service.LocalNoticeBenefitService}).
+     * 수집(syncEnabled)과 별개로 켜고 끌 수 있다 — 이미 쌓인 데이터를 노출만 멈추고 싶을 때 유용하다.
+     */
+    private boolean recommendationEnabled = false;
+
+    /** 리포트 한 번에 보여줄 지자체 공고(2번 DB) 최대 개수. */
+    private int recommendationMaxResults = 7;
 }

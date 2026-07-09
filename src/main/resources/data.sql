@@ -146,5 +146,57 @@ INSERT INTO local_notice_source (region_sido, region_sigungu, org_name, board_na
     ('서울특별시', '노원구', '노원구청', '공고/고시', 'https://www.nowon.kr/www/user/bbs/ND_selectRssList.do?q_bbsCode=1003&q_clCode=0', true);
 INSERT INTO local_notice_source (region_sido, region_sigungu, org_name, board_name, feed_url, enabled) VALUES
     ('서울특별시', '광진구', '광진구청', '고시공고', 'https://www.gwangjin.go.kr/portal/bbs/B0000003/rssService.do?viewType=CONTBODY&bbsId=B03', true);
-INSERT INTO local_notice_source (region_sido, region_sigungu, org_name, board_name, feed_url, enabled) VALUES
-    ('경기도', '하남시', '하남시청', '공지사항', 'http://www.hanam.go.kr/rssBbsNtt.do?bbsNo=30', true);
+-- 하남시(경기도)는 수집 범위(서울시 한정)에 맞지 않아 제외한다. 이전에 XML 파싱 실패로 봤던
+-- 에러도 애초에 이 소스 자체가 대상이 아니었던 것이라 고칠 필요 없이 소스를 뺐다.
+-- 동작구는 검증 대상으로 먼저 더 깊이(100건) 수집해 결과를 확인한 뒤 다른 구로 확장할 예정이라
+-- max_items를 개별로 지정한다(null인 다른 소스는 lift.local-notice.max-feed-items-per-source 기본값 사용).
+INSERT INTO local_notice_source (region_sido, region_sigungu, org_name, board_name, feed_url, enabled, max_items) VALUES
+    ('서울특별시', '동작구', '동작구청', '알려드립니다(공지사항)', 'https://www.dongjak.go.kr/portal/bbs/B0000022/rssService.do?viewType=CONTBODY', true, 100);
+
+-- 노원구 파일럿 검증 중 AI(대신 사람)가 확정한 실제 공고 2건. local_notice_item 자체는
+-- RSS 동기화(스케줄러/수동 실행)로만 채워지고 data.sql이 채우지 않으므로, 로컬에서
+-- LocalNoticeBenefitService(리포트 지역 공고 병합)를 실제 수집 없이 바로 확인할 수 있게 시드해 둔다.
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '노원구', 'demo-nowon-1', '2026. 노원 청년참여예산 공익 활동 지원사업 공고', 'https://www.nowon.kr/demo/1',
+       '노원구 청년참여예산 공익 활동(동아리) 지원사업 참가자를 모집합니다.', TIMESTAMP '2026-06-01 00:00:00', 'demo-hash-nowon-1',
+       CURRENT_TIMESTAMP, '청년', CURRENT_TIMESTAMP, true, '청년', '노원구 거주 청년',
+       '청년주도 공익 활동(동아리) 지원사업으로 활동비 등을 지원(세부 금액은 공고문 참조)',
+       '신청대상·지원내용·신청방법이 원문에 명확히 명시된 실제 지원사업'
+FROM local_notice_source WHERE org_name = '노원구청';
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '노원구', 'demo-nowon-2', '2026년 노원구 청년월세지원 신청 안내', 'https://www.nowon.kr/demo/2',
+       '노원구 거주 청년 1인가구를 대상으로 월세를 지원합니다.', TIMESTAMP '2026-05-20 00:00:00', 'demo-hash-nowon-2',
+       CURRENT_TIMESTAMP, '1인가구', CURRENT_TIMESTAMP, true, '청년', '노원구 거주 만 19~39세 청년 1인가구',
+       '월 최대 20만원, 최장 12개월 월세 지원', '신청대상·지원내용·신청기간이 원문에 명확히 명시된 실제 지원사업'
+FROM local_notice_source WHERE org_name = '노원구청';
+
+-- 동작구는 Supabase 파일럿 검증에서 AI가 이미 확정한 실제 공고 4건을 그대로 가져와 시드한다
+-- (제목/카테고리/지원내용은 Supabase local_notice_item의 실제 확정 데이터와 동일, guid만 로컬 데모용으로 변경).
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '동작구', 'demo-dongjak-1', '「시니어-자립준비청년 취업지원사업」참여자 모집 공고', 'https://www.dongjak.go.kr/demo/1',
+       '민간기업에 신규 취업한 60세 이상 저소득 동작구민, 자립준비청년 참여자를 모집합니다.', TIMESTAMP '2026-07-01 00:00:00', 'demo-hash-dongjak-1',
+       CURRENT_TIMESTAMP, '청년', CURRENT_TIMESTAMP, true, '기타', '동작구 거주 신규 취업한 60세 이상 저소득자 또는 자립준비청년',
+       '4개월간(8~11월) 최대 325만원 취업인센티브 지급',
+       '지원대상·지원금액·신청기간이 원문에 명확히 제시된 취업지원사업이나, 대상이 노인과 청년 두 집단에 걸쳐 있어 카테고리는 기타로 분류'
+FROM local_notice_source WHERE org_name = '동작구청';
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '동작구', 'demo-dongjak-2', '2026년 「안심고시원 지원사업」 참여자 모집 공고', 'https://www.dongjak.go.kr/demo/2',
+       '거주환경이 열악한 노후 고시원 주거환경을 개선하기 위한 참여자를 모집합니다.', TIMESTAMP '2026-06-15 00:00:00', 'demo-hash-dongjak-2',
+       CURRENT_TIMESTAMP, '지원사업', CURRENT_TIMESTAMP, true, '기타', '노후 고시원 거주환경 개선이 필요한 고시원(연령 제한 없음)',
+       '고시원 리모델링 공사비, 냉난방비, 생활안전·위생시설 설치비 등을 예산범위 내 지원',
+       '지원대상·지원내용·접수기간이 원문에 명확히 제시된 주거환경 개선 지원사업'
+FROM local_notice_source WHERE org_name = '동작구청';
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '동작구', 'demo-dongjak-3', '다문화 아동 AI 한글 교육 안내', 'https://www.dongjak.go.kr/demo/3',
+       '관내 다문화가정 아동의 디지털 역량 강화와 한국어 기초 문해력 향상을 위한 교육을 운영합니다.', TIMESTAMP '2026-06-10 00:00:00', 'demo-hash-dongjak-3',
+       CURRENT_TIMESTAMP, '다문화', CURRENT_TIMESTAMP, true, '육아', '관내 다문화가정 아동(초등학교 1~3학년)',
+       'AI·한글 교육 프로그램 무료 제공(2회, 25명 모집)',
+       '대상·일시·모집인원·신청방법이 원문에 명확히 명시된 다문화가정 아동 대상 무료 교육 서비스'
+FROM local_notice_source WHERE org_name = '동작구청';
+INSERT INTO local_notice_item (source_id, region_sido, region_sigungu, guid, title, link, summary, published_at, content_hash, fetched_at, matched_keyword, ai_judged_at, ai_verdict, ai_category, ai_target_group_summary, ai_support_content_summary, ai_reason)
+SELECT id, '서울특별시', '동작구', 'demo-dongjak-4', '2026년 희망두배 청년통장·꿈나래통장 신규 참가자 모집', 'https://www.dongjak.go.kr/demo/4',
+       '저소득 가구 청년의 자산형성을 돕기 위한 통장 사업 신규 참가자를 모집합니다.', TIMESTAMP '2026-06-05 00:00:00', 'demo-hash-dongjak-4',
+       CURRENT_TIMESTAMP, '청년', CURRENT_TIMESTAMP, true, '청년', '동작구 거주 저소득 가구의 청년(만 15~39세)',
+       '3년간 매월 본인저축 10만원 + 서울시 매칭지원금(1:1 또는 1:2) 적립',
+       '지원대상·지원내용·신청기간이 원문에 명확히 명시된 자산형성 지원사업'
+FROM local_notice_source WHERE org_name = '동작구청';

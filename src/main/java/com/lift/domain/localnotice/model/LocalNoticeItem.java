@@ -55,8 +55,11 @@ public class LocalNoticeItem {
     private String link;
 
     /** RSS description(HTML 태그 제거된 요약 텍스트). AI 2차 판단의 입력이 된다. */
-    @Column(name = "summary", length = 4000)
+    @Column(name = "summary", length = SUMMARY_MAX_LENGTH)
     private String summary;
+
+    /** {@link #summary} 컬럼 길이. 원문이 이보다 길면(예: 옛 게시글의 표/첨부 안내 등) 저장 시 잘라낸다. */
+    private static final int SUMMARY_MAX_LENGTH = 4000;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -111,7 +114,7 @@ public class LocalNoticeItem {
         item.guid = guid;
         item.title = title;
         item.link = link;
-        item.summary = summary;
+        item.summary = truncate(summary);
         item.publishedAt = publishedAt;
         item.contentHash = contentHash;
         item.fetchedAt = Instant.now();
@@ -133,7 +136,7 @@ public class LocalNoticeItem {
     ) {
         this.title = title;
         this.link = link;
-        this.summary = summary;
+        this.summary = truncate(summary);
         this.publishedAt = publishedAt;
         this.contentHash = contentHash;
         this.fetchedAt = Instant.now();
@@ -160,5 +163,12 @@ public class LocalNoticeItem {
         this.aiTargetGroupSummary = targetGroupSummary;
         this.aiSupportContentSummary = supportContentSummary;
         this.aiReason = reason;
+    }
+
+    private static String truncate(String value) {
+        if (value == null || value.length() <= SUMMARY_MAX_LENGTH) {
+            return value;
+        }
+        return value.substring(0, SUMMARY_MAX_LENGTH);
     }
 }

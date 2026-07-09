@@ -6,6 +6,8 @@ import com.lift.domain.lifetransition.dto.request.TossPaymentConfirmReqDTO;
 import com.lift.domain.lifetransition.dto.response.LatestChatReportResDTO;
 import com.lift.domain.lifetransition.dto.response.LatestReportRouteResDTO;
 import com.lift.domain.lifetransition.dto.response.LifeReportResDTO;
+import com.lift.domain.lifetransition.dto.response.LifeReportResDTO.BenefitRecommendationResult;
+import com.lift.domain.lifetransition.dto.response.PublicBenefitResDTO;
 import com.lift.domain.lifetransition.dto.response.ReportPaymentResDTO;
 import com.lift.domain.lifetransition.dto.response.ReportPreviewResDTO;
 import com.lift.domain.lifetransition.enumtype.PaymentStatus;
@@ -16,6 +18,8 @@ import com.lift.domain.lifetransition.repository.LifeReportRepository;
 import com.lift.domain.user.model.UserAccount;
 import com.lift.domain.user.service.UserService;
 import com.lift.global.apiPayload.exception.ProjectException;
+import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -31,6 +35,7 @@ public class LifeReportService {
     private final LifeReportAccessManager reportAccessManager;
     private final BenefitEstimationService benefitEstimationService;
     private final Gov24PublicBenefitService gov24PublicBenefitService;
+    private final LocalNoticeBenefitService localNoticeBenefitService;
     private final TossPaymentClient tossPaymentClient;
     private final LifeReportRepository lifeReportRepository;
     private final UserService userService;
@@ -119,7 +124,7 @@ public class LifeReportService {
         return LifeReportResDTO.from(
                 report,
                 benefitEstimationService.estimate(report),
-                gov24PublicBenefitService.findBenefits(report)
+                withLocalNotices(report, gov24PublicBenefitService.findBenefits(report))
         );
     }
 
@@ -139,7 +144,21 @@ public class LifeReportService {
                 ? benefitEstimationService.estimateWithoutMonthlyWage(report)
                 : benefitEstimationService.estimateWithMonthlyWage(report, monthlyAverageWage);
 
-        return LifeReportResDTO.from(report, estimation, gov24PublicBenefitService.findBenefits(report));
+        return LifeReportResDTO.from(report, estimation, withLocalNotices(report, gov24PublicBenefitService.findBenefits(report)));
+    }
+
+    /**
+     * 정부24(1번 DB) 랭킹 결과 뒤에 지자체 RSS 공고(2번 DB, 서울 지역만)를 이어붙인다.
+     * pendingBenefits/requiredForMatching은 구조화 자격 기준이 있는 정부24 결과만 의미가 있으므로 그대로 둔다.
+     */
+    private BenefitRecommendationResult withLocalNotices(LifeReport report, BenefitRecommendationResult gov24Result) {
+        BenefitRecommendationResult base = gov24Result == null ? BenefitRecommendationResult.empty() : gov24Result;
+        List<PublicBenefitResDTO> localBenefits = localNoticeBenefitService.findBenefits(report);
+        if (localBenefits.isEmpty()) {
+            return base;
+        }
+        List<PublicBenefitResDTO> merged = Stream.concat(base.ranked().stream(), localBenefits.stream()).toList();
+        return new BenefitRecommendationResult(merged, base.pending(), base.requiredForMatching());
     }
 
     private ReportPlanType resolveMockPaymentPlan(ReportPaymentCompleteReqDTO request) {

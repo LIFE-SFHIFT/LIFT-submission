@@ -38,7 +38,7 @@ export type PublicBenefitPriorityGroup =
   | "LOCAL"
   | "NEEDS_INFO"
   | "LOW";
-export type PublicBenefitSourceType = "DB" | "GOV24_API";
+export type PublicBenefitSourceType = "DB" | "GOV24_API" | "LOCAL_NOTICE";
 export type ChatSenderType = "USER" | "AI";
 export type ProcedureType =
   | "UNEMPLOYMENT_BENEFIT"

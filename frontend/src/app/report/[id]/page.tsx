@@ -231,8 +231,8 @@ function PublicBenefitSection({ benefits }: { benefits: PublicBenefit[] }) {
           <h2>추가로 확인할 혜택 후보</h2>
         </div>
         <p>
-          정부24 공공서비스 데이터를 함께 조회해, 지금 상황과 연결될 수 있는 혜택을 더
-          넓게 찾았어요.
+          정부24 공공서비스와 지자체 공고 데이터를 함께 조회해, 지금 상황과 연결될 수 있는
+          혜택을 더 넓게 찾았어요.
         </p>
       </div>
       <span className="pb-swipe-hint">← 옆으로 넘겨서 더 보기 →</span>

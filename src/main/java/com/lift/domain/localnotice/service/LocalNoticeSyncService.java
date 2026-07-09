@@ -71,7 +71,8 @@ public class LocalNoticeSyncService {
         int candidates = 0;
 
         for (LocalNoticeSource source : sources) {
-            FetchResult result = feedFetcher.fetch(source.getFeedUrl(), properties.getMaxFeedItemsPerSource());
+            int maxItems = source.getMaxItems() != null ? source.getMaxItems() : properties.getMaxFeedItemsPerSource();
+            FetchResult result = feedFetcher.fetch(source.getFeedUrl(), maxItems);
             if (!result.success()) {
                 source.markFetchFailure(result.errorMessage());
                 log.warn("RSS 소스 조회 실패. source={}, url={}, error={}",

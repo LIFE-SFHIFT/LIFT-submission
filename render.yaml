@@ -44,6 +44,8 @@ services:
         value: false
       - key: LOCAL_NOTICE_SYNC_ENABLED
         value: false
+      - key: LOCAL_NOTICE_RECOMMENDATION_ENABLED
+        value: false
       - key: TOSS_PAYMENTS_ENABLED
         value: false
       - key: OPENAI_ENABLED
